@@ -18,5 +18,3 @@ api_platform:
         pagination_items_per_page: 20
         pagination_maximum_items_per_page: 100
 
-    event_listeners_backward_compatibility_layer: false
-    keep_legacy_inflector: false
