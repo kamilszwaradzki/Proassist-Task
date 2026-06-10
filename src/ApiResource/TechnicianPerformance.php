@@ -7,6 +7,7 @@ namespace App\ApiResource;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\OpenApi\Model\Operation;
 use App\State\Provider\TechnicianPerformanceProvider;
 
 #[ApiResource(
@@ -15,27 +16,10 @@ use App\State\Provider\TechnicianPerformanceProvider;
             uriTemplate: '/reports/technicians-performance',
             provider: TechnicianPerformanceProvider::class,
             security: "is_granted('ROLE_ADMIN')",
-            openapiContext: [
-                'summary'     => 'Technician performance report',
-                'description' => 'Returns performance statistics for all technicians: closed tickets count and average closing time.',
-                'responses'   => [
-                    '200' => [
-                        'description' => 'Performance report',
-                        'content'     => [
-                            'application/json' => [
-                                'example' => [
-                                    [
-                                        'technicianId'           => 1,
-                                        'name'                   => 'John Doe',
-                                        'closedTickets'          => 15,
-                                        'averageClosingTimeHours' => 5.2,
-                                    ],
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
+            openapi: new Operation(
+                summary: 'Technician performance report',
+                description: 'Returns closed ticket count and average closing time (hours) per technician.',
+            ),
         ),
     ],
     normalizationContext: ['groups' => ['performance:read']],

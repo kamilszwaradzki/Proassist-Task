@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
-use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\OpenApi\Model\Operation;
+use ApiPlatform\OpenApi\Model\Parameter;
+use ApiPlatform\OpenApi\Model\RequestBody;
 use App\Dto\Input\AssignTicketInput;
 use App\Enum\Priority;
 use App\Enum\TicketStatus;
@@ -30,16 +32,16 @@ use Symfony\Component\Validator\Constraints as Assert;
         new GetCollection(
             provider: TicketListProvider::class,
             security: "is_granted('ROLE_TECHNICIAN')",
-            openapiContext: [
-                'parameters' => [
-                    ['name' => 'status',       'in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'DONE', 'CANCELLED']]],
-                    ['name' => 'priority',     'in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']]],
-                    ['name' => 'serialNumber', 'in' => 'query', 'schema' => ['type' => 'string']],
-                    ['name' => 'sort',         'in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['createdAt_asc', 'createdAt_desc', 'priority_asc', 'priority_desc']]],
-                    ['name' => 'page',         'in' => 'query', 'schema' => ['type' => 'integer', 'default' => 1]],
-                    ['name' => 'itemsPerPage', 'in' => 'query', 'schema' => ['type' => 'integer', 'default' => 20]],
+            openapi: new Operation(
+                parameters: [
+                    new Parameter(name: 'status',       in: 'query', schema: ['type' => 'string', 'enum' => ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'DONE', 'CANCELLED']]),
+                    new Parameter(name: 'priority',     in: 'query', schema: ['type' => 'string', 'enum' => ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']]),
+                    new Parameter(name: 'serialNumber', in: 'query', schema: ['type' => 'string']),
+                    new Parameter(name: 'sort',         in: 'query', schema: ['type' => 'string', 'enum' => ['createdAt_asc', 'createdAt_desc', 'priority_asc', 'priority_desc']]),
+                    new Parameter(name: 'page',         in: 'query', schema: ['type' => 'integer', 'default' => 1]),
+                    new Parameter(name: 'itemsPerPage', in: 'query', schema: ['type' => 'integer', 'default' => 20]),
                 ],
-            ],
+            ),
         ),
         new Get(
             security: "is_granted('ROLE_TECHNICIAN')",
@@ -58,28 +60,21 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: AssignTicketProcessor::class,
             security: "is_granted('ROLE_ADMIN')",
             name: 'ticket_assign',
-            openapiContext: [
-                'summary'     => 'Assign a technician to a ticket',
-                'description' => 'Assigns an active technician to the ticket and transitions status to ASSIGNED.',
-                'requestBody' => [
-                    'content' => [
+            openapi: new Operation(
+                summary: 'Assign a technician to a ticket',
+                description: 'Assigns an active technician to the ticket and transitions status to ASSIGNED. Admin only.',
+                requestBody: new RequestBody(
+                    content: new \ArrayObject([
                         'application/json' => [
                             'schema' => [
                                 'type'       => 'object',
                                 'required'   => ['technicianId'],
-                                'properties' => [
-                                    'technicianId' => ['type' => 'integer', 'example' => 1],
-                                ],
+                                'properties' => ['technicianId' => ['type' => 'integer', 'example' => 1]],
                             ],
                         ],
-                    ],
-                ],
-                'responses' => [
-                    '200' => ['description' => 'Ticket assigned successfully'],
-                    '404' => ['description' => 'Ticket or technician not found'],
-                    '422' => ['description' => 'Technician is inactive or invalid transition'],
-                ],
-            ],
+                    ]),
+                ),
+            ),
         ),
     ],
     normalizationContext: ['groups' => ['ticket:read']],
