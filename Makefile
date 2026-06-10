@@ -1,5 +1,28 @@
-.PHONY: up down build install jwt-keys migrate fixtures test phpstan cs-check
+.PHONY: up down build install jwt-keys migrate fixtures test phpstan dev dev-deps
 
+## ── Lokalny development bez kontenera PHP (odpowiednik php artisan serve) ──
+## 1. Startuje tylko postgres + redis w Dockerze
+## 2. Instaluje zależności lokalnie
+## 3. Generuje klucze JWT
+## 4. Uruchamia migracje
+## 5. Ładuje fixtures
+## 6. Startuje wbudowany serwer Symfony na http://127.0.0.1:8000
+dev: dev-deps
+	composer install
+	php bin/console lexik:jwt:generate-keypair --skip-if-exists
+	php bin/console doctrine:migrations:migrate --no-interaction
+	php bin/console doctrine:fixtures:load --no-interaction --append || true
+	symfony server:start
+
+## Tylko infrastruktura (postgres + redis) bez PHP
+dev-deps:
+	docker compose -f docker-compose.deps.yml up -d
+
+## Stop lokalnych zależności
+dev-down:
+	docker compose -f docker-compose.deps.yml down
+
+## ── Docker (pełny stack) ──
 ## Start all containers
 up:
 	docker compose up -d
