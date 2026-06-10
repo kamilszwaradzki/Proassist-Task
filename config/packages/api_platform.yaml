@@ -1,0 +1,22 @@
+api_platform:
+    title: 'Proassist Service Tickets API'
+    version: '1.0.0'
+    description: 'Mini service ticket management system for devices'
+
+    formats:
+        jsonld: ['application/ld+json']
+        json:   ['application/json']
+
+    docs_formats:
+        jsonld: ['application/ld+json']
+        json:   ['application/json']
+        html:   ['text/html']
+
+    defaults:
+        stateless: true
+        pagination_client_enabled: true
+        pagination_items_per_page: 20
+        pagination_maximum_items_per_page: 100
+
+    event_listeners_backward_compatibility_layer: false
+    keep_legacy_inflector: false

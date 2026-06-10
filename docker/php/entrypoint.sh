@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+echo "==> Installing dependencies..."
+composer install --no-interaction --prefer-dist
+
+echo "==> Generating JWT keys if needed..."
+if [ ! -f config/jwt/private.pem ]; then
+    mkdir -p config/jwt
+    php bin/console lexik:jwt:generate-keypair --skip-if-exists
+fi
+
+echo "==> Running migrations..."
+php bin/console doctrine:migrations:migrate --no-interaction
+
+echo "==> Loading fixtures (dev only)..."
+if [ "$APP_ENV" = "dev" ]; then
+    php bin/console doctrine:fixtures:load --no-interaction --append || true
+fi
+
+echo "==> Starting PHP-FPM..."
+exec "$@"
