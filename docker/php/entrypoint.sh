@@ -12,6 +12,9 @@ if [ ! -f config/jwt/private.pem ]; then
     php bin/console lexik:jwt:generate-keypair --skip-if-exists
 fi
 
+echo "==> Publishing assets..."
+php bin/console assets:install --no-interaction
+
 echo "==> Running migrations..."
 php bin/console doctrine:migrations:migrate --no-interaction
 
