@@ -121,7 +121,7 @@ class Ticket
     #[Groups(['ticket:read'])]
     private ?\DateTimeImmutable $closedAt = null;
 
-    #[ORM\Column]
+    #[ORM\Column(type: 'integer')]
     #[ORM\Version]
     #[Groups(['ticket:read', 'ticket:write'])]
     private int $version = 1;
