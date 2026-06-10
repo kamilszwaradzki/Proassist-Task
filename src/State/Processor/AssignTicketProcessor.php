@@ -14,7 +14,9 @@ use App\Repository\TechnicianRepository;
 use App\Repository\TicketRepository;
 use App\Workflow\TicketStatusWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\PreconditionFailedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -67,7 +69,13 @@ final class AssignTicketProcessor implements ProcessorInterface
         $history->setChangedBy($changedBy);
         $ticket->addHistory($history);
 
-        $this->em->flush();
+        try {
+            $this->em->flush();
+        } catch (OptimisticLockException) {
+            throw new PreconditionFailedHttpException(
+                'Conflict: ticket was modified by another request. Fetch the latest version and retry.'
+            );
+        }
 
         return $ticket;
     }

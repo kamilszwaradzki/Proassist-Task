@@ -13,6 +13,8 @@ use App\Enum\TicketStatus;
 use App\Message\TicketClosedMessage;
 use App\Workflow\TicketStatusWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
+use Symfony\Component\HttpKernel\Exception\PreconditionFailedHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -52,7 +54,14 @@ final class TicketPersistProcessor implements ProcessorInterface
         }
 
         $this->em->persist($data);
-        $this->em->flush();
+
+        try {
+            $this->em->flush();
+        } catch (OptimisticLockException) {
+            throw new PreconditionFailedHttpException(
+                'Conflict: ticket was modified by another request. Fetch the latest version and retry.'
+            );
+        }
 
         return $data;
     }

@@ -121,6 +121,11 @@ class Ticket
     #[Groups(['ticket:read'])]
     private ?\DateTimeImmutable $closedAt = null;
 
+    #[ORM\Column]
+    #[ORM\Version]
+    #[Groups(['ticket:read', 'ticket:write'])]
+    private int $version = 1;
+
     #[ORM\ManyToOne(targetEntity: Technician::class, inversedBy: 'tickets')]
     #[ORM\JoinColumn(nullable: true)]
     #[Groups(['ticket:read'])]
@@ -238,6 +243,11 @@ class Ticket
         $this->closedAt = $closedAt;
 
         return $this;
+    }
+
+    public function getVersion(): int
+    {
+        return $this->version;
     }
 
     public function getAssignedTechnician(): ?Technician
