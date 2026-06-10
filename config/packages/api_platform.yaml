@@ -12,6 +12,9 @@ api_platform:
         json:   ['application/json']
         html:   ['text/html']
 
+    enable_swagger_ui: true
+    enable_re_doc: false
+
     defaults:
         stateless: true
         pagination_client_enabled: true
