@@ -1,0 +1,28 @@
+meta {
+  name: Create Technician
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/technicians
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "firstName": "Marek",
+    "lastName": "Zielinski",
+    "email": "marek.zielinski@example.com",
+    "active": true
+  }
+}

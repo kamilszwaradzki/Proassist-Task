@@ -1,0 +1,25 @@
+meta {
+  name: List Tickets (with filters)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/tickets?status=NEW&priority=HIGH&page=1&itemsPerPage=10
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  ## Dostępne filtry
+  - `status` — NEW | ASSIGNED | IN_PROGRESS | DONE | CANCELLED
+  - `priority` — LOW | MEDIUM | HIGH | CRITICAL
+  - `serialNumber` — partial match
+  - `sort` — createdAt_asc | createdAt_desc | priority_asc | priority_desc
+  - `page` — numer strony
+  - `itemsPerPage` — elementów na stronę (max 100)
+}

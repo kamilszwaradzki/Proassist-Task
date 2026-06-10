@@ -1,0 +1,39 @@
+meta {
+  name: Update Ticket Status (with optimistic lock)
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/tickets/2
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/merge-patch+json
+}
+
+body:json {
+  {
+    "status": "IN_PROGRESS",
+    "version": 1
+  }
+}
+
+docs {
+  ## Optimistic locking
+  Zawsze wysyłaj `version` pobraną z GET /tickets/{id}.
+  Jeśli ktoś inny zmodyfikował ticket w międzyczasie → HTTP 412 Precondition Failed.
+
+  ## Dozwolone przejścia statusów
+  NEW → ASSIGNED | CANCELLED
+  ASSIGNED → IN_PROGRESS | CANCELLED
+  IN_PROGRESS → DONE | CANCELLED
+  DONE → brak
+  CANCELLED → brak
+}

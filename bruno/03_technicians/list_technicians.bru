@@ -1,0 +1,15 @@
+meta {
+  name: List Technicians
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/technicians
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

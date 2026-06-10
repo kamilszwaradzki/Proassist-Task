@@ -1,0 +1,31 @@
+meta {
+  name: Update Status — 412 Conflict (stale version)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/tickets/2
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/merge-patch+json
+}
+
+body:json {
+  {
+    "status": "IN_PROGRESS",
+    "version": 0
+  }
+}
+
+docs {
+  Wysyła nieaktualną wersję (0) — powinien zwrócić HTTP 412.
+  Demonstruje mechanizm optimistic locking.
+}

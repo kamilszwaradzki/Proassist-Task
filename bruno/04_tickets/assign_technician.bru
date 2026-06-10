@@ -1,0 +1,32 @@
+meta {
+  name: Assign Technician (Admin only)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/tickets/1/assign
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "technicianId": 1
+  }
+}
+
+docs {
+  Wymaga ROLE_ADMIN.
+  Ticket musi być w statusie NEW.
+  Technik musi być aktywny (active: true).
+  Zwraca 422 jeśli technik nieaktywny lub niedozwolone przejście statusu.
+}

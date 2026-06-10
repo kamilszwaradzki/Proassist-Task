@@ -1,0 +1,35 @@
+meta {
+  name: Create Ticket
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/tickets
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "Drukarka nie drukuje kolorów",
+    "description": "Drukarka HP Color LaserJet przestała drukować w kolorze — wychodzi tylko czarno-biały wydruk mimo pełnych kartridży.",
+    "priority": "HIGH",
+    "device": "/api/devices/1"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("ticketId", res.body.id);
+    bru.setEnvVar("ticketVersion", res.body.version);
+  }
+}

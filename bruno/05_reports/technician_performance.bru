@@ -1,0 +1,27 @@
+meta {
+  name: Technician Performance Report (Admin only)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/reports/technicians-performance
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Wymaga ROLE_ADMIN.
+  Zwraca dla każdego technika:
+  - closedTickets: liczba zamkniętych (DONE) ticketów
+  - averageClosingTimeHours: średni czas zamknięcia od created_at do closed_at
+  Posortowane malejąco po closedTickets.
+}

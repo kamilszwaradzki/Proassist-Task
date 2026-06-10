@@ -1,0 +1,27 @@
+meta {
+  name: Create Device
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/devices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "serialNumber": "SN-NEW-001",
+    "model": "Printer Epson L3150",
+    "customerName": "Nowy Klient Sp. z o.o."
+  }
+}
