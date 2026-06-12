@@ -3,6 +3,8 @@ set -e
 
 git config --global --add safe.directory /var/www/html
 
+mkdir -p /var/www/html/public/bundles
+
 echo "==> Installing dependencies..."
 composer install --no-interaction --prefer-dist
 
