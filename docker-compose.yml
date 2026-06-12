@@ -5,6 +5,7 @@ services:
       dockerfile: docker/php/Dockerfile
     volumes:
       - .:/var/www/html
+      - app_var:/var/www/html/var
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,6 +57,7 @@ services:
       dockerfile: docker/php/Dockerfile
     volumes:
       - .:/var/www/html
+      - app_var:/var/www/html/var
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,3 +75,4 @@ services:
 
 volumes:
   postgres_data:
+  app_var:

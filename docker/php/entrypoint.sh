@@ -3,9 +3,6 @@ set -e
 
 git config --global --add safe.directory /var/www/html
 
-echo "==> Clearing stale cache..."
-rm -rf /var/www/html/var/cache/* /var/www/html/var/log/*
-
 echo "==> Installing dependencies..."
 composer install --no-interaction --prefer-dist
 
