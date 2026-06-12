@@ -1,6 +1,8 @@
-# Proassist — Service Ticket Management API
+# Proassist - Service Ticket Management API
 
 Rekrutacyjne zadanie techniczne. Mini-system zarządzania zgłoszeniami serwisowymi.
+
+*Do odczytu danych wykorzystałem State Providery, natomiast operacje modyfikujące zostały obsłużone przez dedykowane Processory. Dzięki temu logika biznesowa nie trafia do kontrolerów, a poszczególne operacje pozostają niezależne.*
 
 **Stack:** PHP 8.3 · Symfony 7.2 · API Platform 4 · Doctrine ORM · PostgreSQL · Redis · Docker Compose
 
@@ -19,7 +21,7 @@ Kontener PHP automatycznie:
 3. Uruchamia migracje
 4. Ładuje fixtures (dane testowe)
 
-Po chwili API jest dostępne pod `http://localhost:8080`.
+Po uruchomieniu API jest dostępne pod `http://localhost:8080`.
 
 Dokumentacja OpenAPI: `http://localhost:8080/docs`
 
@@ -80,53 +82,75 @@ curl http://localhost:8080/tickets \
 ```
 
 ---
-
 ## Architektura
 
-```
+```text
 src/
-├── Entity/           # Doctrine ORM + API Platform attributes
-├── Enum/             # TicketStatus, Priority (PHP 8.1 enums)
-├── Workflow/         # TicketStatusWorkflow — czysta logika przejść, bez iflow
-├── Exception/        # InvalidStatusTransitionException → HTTP 422
-├── Dto/Input/        # AssignTicketInput — DTO dla custom operacji
-├── ApiResource/      # TechnicianPerformance — DTO jako API resource (raport)
+├── Entity/           # Encje Doctrine
+├── Enum/             # Statusy i priorytety ticketów
+├── Workflow/         # Logika przejść między statusami
+├── Exception/        # Wyjątki domenowe
+├── Dto/Input/        # DTO dla niestandardowych operacji
+├── ApiResource/      # DTO zwracane przez API
 ├── State/
-│   ├── Provider/     # TicketListProvider, TechnicianPerformanceProvider
-│   └── Processor/    # TicketPersistProcessor, AssignTicketProcessor
-├── Security/Voter/   # TicketVoter — ADMIN edytuje wszystko, TECH tylko swoje
-├── Message/          # TicketClosedMessage
-└── MessageHandler/   # TicketClosedHandler — symuluje wysyłkę maila
+│   ├── Provider/
+│   └── Processor/
+├── Security/Voter/   # Uprawnienia do ticketów
+├── Message/
+└── MessageHandler/
 ```
 
-### Decyzje projektowe
+## Kilka słów o implementacji
 
-**Custom TicketListProvider zamiast domyślnego DoctrineProvider**
-Provider buduje QueryBuilder z filtrowaniem przez JOIN (brak N+1), wraca
-`ApiPlatform\Doctrine\Orm\Paginator` → hydra:view działa out-of-the-box.
+Przy realizacji zadania starałem się trzymać podejścia, którego użyłbym również w projekcie komercyjnym. Nie chciałem dodawać warstw tylko po to, żeby architektura wyglądała bardziej „enterprise”, ale jednocześnie zależało mi na oddzieleniu logiki biznesowej od warstwy HTTP.
 
-**TicketStatusWorkflow**
-Tablica przejść jako `const ALLOWED_TRANSITIONS`. Zero logiki if/else w
-procesorze — wolany `assertCanTransition()` rzuca `UnprocessableEntityHttpException(422)`.
-AP4 zamienia go na standardowy JSON-LD error response.
+### Lista ticketów
 
-**TechnicianPerformanceProvider**
-Jeden zapytanie DQL z `LEFT JOIN`, `COUNT`, `AVG(TIMESTAMPDIFF)` i `GROUP BY`.
-Żadnych kolekcji ładowanych do PHP, żadnego N+1.
+Zgodnie z wymaganiami zadania lista ticketów została wystawiona przez własny provider.
 
-**AssignTicketProcessor**
-Dostaje `AssignTicketInput` (DTO), pobiera Ticket przez `{id}` z URI variables,
-waliduje aktywność technika, wywołuje workflow, tworzy wpis historii, flushuje.
-Jeden processor = jedna odpowiedzialność.
+Nie chciałem opierać tego endpointu wyłącznie na domyślnym providerze Doctrine, ponieważ zależało mi na pełnej kontroli nad filtrowaniem, sortowaniem i sposobem budowania zapytania.
 
-**TicketVoter**
-`ROLE_ADMIN` → zawsze `true`. `ROLE_TECHNICIAN` → sprawdza czy `User.technician.id`
-== `ticket.assignedTechnician.id`.
+Provider buduje QueryBuilder z odpowiednimi joinami i zwraca paginator API Platform, dzięki czemu zachowane jest standardowe zachowanie paginacji.
 
-**Messenger async**
-Po zamknięciu ticketu (`DONE`) `TicketPersistProcessor` dispatchuje
-`TicketClosedMessage` na transport Redis. `TicketClosedHandler` loguje symulowaną
-wysyłkę maila. W testach transport to `in-memory://`.
+### Workflow statusów
+
+Logikę przejść pomiędzy statusami wydzieliłem do osobnej klasy `TicketStatusWorkflow`.
+
+Dzięki temu procesory nie zawierają wiedzy o dozwolonych przejściach i jedynie delegują walidację do workflow.
+
+Rozważałem użycie Symfony Workflow, jednak przy niewielkiej liczbie stanów uznałem, że prostsza implementacja będzie wystarczająca dla tego zadania.
+
+### Przypisywanie technika
+
+Przypisanie technika zostało zaimplementowane jako osobna operacja API.
+
+Do obsługi endpointu wykorzystałem DTO (`AssignTicketInput`) oraz dedykowany processor, dzięki czemu walidacja danych wejściowych i logika biznesowa pozostają oddzielone od warstwy HTTP.
+
+W praktyce jest to akcja biznesowa różniąca się od zwykłej edycji ticketu, dlatego nie chciałem mieszać jej z klasycznym PATCH-em.
+
+### Raport wydajności
+
+Raport techników jest liczony po stronie bazy danych.
+
+Zamiast pobierać dane do PHP i wykonywać agregacje w aplikacji, wykorzystałem jedno zapytanie zwracające gotowe statystyki potrzebne przez endpoint raportowy.
+
+### Historia zmian
+
+Każda istotna zmiana ticketu tworzy wpis w historii.
+
+Dzięki temu można prześledzić przebieg obsługi zgłoszenia bez konieczności analizowania logów aplikacji.
+
+### Uprawnienia
+
+Dostęp do ticketów kontrolowany jest przez voter.
+
+Administrator ma pełny dostęp do wszystkich zgłoszeń, natomiast technik może modyfikować wyłącznie tickety przypisane do niego.
+
+### Messenger
+
+Po zamknięciu ticketu publikowana jest wiadomość do Messengera.
+
+Handler symuluje wysłanie powiadomienia e-mail. W środowisku deweloperskim wykorzystywany jest Redis, a w testach transport in-memory.
 
 ---
 
@@ -152,19 +176,14 @@ make reset          # pełny rebuild + migrate + fixtures
 
 ---
 
-## Wymagania spełnione
+## Co zostało zrealizowane
 
-- [x] Custom `TicketListProvider` z filtrowaniem / sortowaniem / paginacją
-- [x] `POST /tickets/{id}/assign` z DTO + custom Processor
-- [x] `GET /reports/technicians-performance` — zoptymalizowane query, brak N+1
-- [x] Workflow statusów — `TicketStatusWorkflow`, brak ifa w kontrolerze
-- [x] Historia zmian — tworzona automatycznie w procesorach
-- [x] Bezpieczeństwo — JWT, `ROLE_ADMIN` / `ROLE_TECHNICIAN`, `TicketVoter`
-- [x] Messenger — `TicketClosedMessage` → Redis → `TicketClosedHandler`
-- [x] Walidacja — Symfony Validator, unique serial number, email, długości
-- [x] OpenAPI — opisy operacji, request body, response examples, status codes
-- [x] Docker Compose — `docker compose up` wystarcza
-- [x] Fixtures — dane seedujące
-- [x] PHPUnit — testy jednostkowe workflow + testy integracyjne API
-- [x] PHPStan — konfiguracja na poziomie 8
-- [x] Makefile
+- zarządzanie ticketami
+- workflow statusów
+- przypisywanie techników
+- historia zmian
+- raport wydajności techników
+- JWT + role użytkowników
+- obsługa zdarzeń przez Messenger + Redis
+- testy jednostkowe i integracyjne
+- Docker Compose + fixtures
