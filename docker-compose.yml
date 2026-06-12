@@ -55,6 +55,7 @@ services:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
+    entrypoint: ["/var/www/html/docker/php/worker-entrypoint.sh"]
     volumes:
       - .:/var/www/html
       - app_var:/var/www/html/var

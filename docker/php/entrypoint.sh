@@ -6,7 +6,7 @@ git config --global --add safe.directory /var/www/html
 mkdir -p /var/www/html/public/bundles
 
 echo "==> Installing dependencies..."
-composer install --no-interaction --prefer-dist
+composer install --no-interaction --prefer-dist --no-scripts
 
 echo "==> Generating JWT keys if needed..."
 if [ ! -f config/jwt/private.pem ]; then
