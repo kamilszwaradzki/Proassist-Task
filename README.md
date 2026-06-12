@@ -11,7 +11,7 @@ Rekrutacyjne zadanie techniczne. Mini-system zarządzania zgłoszeniami serwisow
 ## Uruchomienie
 
 ```bash
-git clone <repo> proassist-task && cd proassist-task
+git clone https://github.com/kamilszwaradzki/Proassist-Task.git proassist-task && cd proassist-task
 docker compose up -d
 ```
 
